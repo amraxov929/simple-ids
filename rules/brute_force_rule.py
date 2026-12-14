@@ -28,6 +28,9 @@ class BruteForceRule(BaseRule):
     FAILED_ACTIONS = {"failed", "failure", "invalid", "authentication failure",
                       "login failed", "invalid password", "invalid user"}
 
+    # Aynı denemeye ait iki SSH satırı arasındaki azami süre
+    DUPLICATE_WINDOW = timedelta(seconds=5)
+
     def __init__(self, threshold: int = 5, window_seconds: int = 60):
         super().__init__(
             name="BruteForceRule",
@@ -38,6 +41,11 @@ class BruteForceRule(BaseRule):
         self.__window = timedelta(seconds=window_seconds)
         # IP -> [timestamp listesi] eşlemesi
         self.__attempts: dict[str, list[datetime]] = defaultdict(list)
+        # (IP, port) -> "Invalid user" satırının zamanı.
+        # sshd tek bir denemeyi hem "Invalid user" hem de
+        # "Failed password for invalid user" satırıyla loglar;
+        # ikinci satırın aynı denemeyi tekrar saymasını engeller.
+        self.__pending_invalid: dict[tuple, datetime] = {}
 
     def analyze(self, event: LogEvent) -> Optional[str]:
         """
@@ -54,6 +62,15 @@ class BruteForceRule(BaseRule):
         ip = event.ip_address
         now = event.timestamp
 
+        # Aynı denemenin ikinci log satırıysa sayma
+        key = (ip, event.port)
+        if action_lower.startswith("invalid user"):
+            self.__pending_invalid[key] = now
+        elif "invalid user" in event.extra.lower():
+            first_seen = self.__pending_invalid.pop(key, None)
+            if first_seen is not None and now - first_seen <= self.DUPLICATE_WINDOW:
+                return None
+
         # Zaman penceresi dışındaki kayıtları temizle
         self.__attempts[ip] = [
             t for t in self.__attempts[ip]
@@ -65,7 +82,7 @@ class BruteForceRule(BaseRule):
         if count >= self.__threshold:
             msg = (f"{ip} IP'sinden Brute Force saldırısı tespit edildi! "
                    f"({count} başarısız deneme, son "
-                   f"{self.__window.seconds}sn içinde)")
+                   f"{int(self.__window.total_seconds())}sn içinde)")
             self._trigger_alerts(ip, msg)
             # Uyarı sonrası sayacı sıfırla (tekrar alarm üretmemek için)
             self.__attempts[ip].clear()
@@ -76,3 +93,4 @@ class BruteForceRule(BaseRule):
     def reset(self) -> None:
         """Tüm IP denemelerini sıfırlar."""
         self.__attempts.clear()
+        self.__pending_invalid.clear()

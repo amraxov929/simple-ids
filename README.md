@@ -10,6 +10,9 @@ Ağ log dosyalarını okuyarak **Brute Force** ve **Port Tarama** saldırıları
 
 - SSH ve web log dosyalarını ayrıştırır
 - Brute Force saldırılarını tespit eder (zaman penceresi tabanlı)
+  - Web loglarında yalnızca 401/403 yanıtları başarısız giriş sayılır; 404 gibi hatalar alarm üretmez
+  - sshd'nin aynı deneme için yazdığı `Invalid user` + `Failed password for invalid user` satırları tek deneme sayılır
+  - Yıl içermeyen SSH loglarında yıl geçişi (Aralık → Ocak) doğru işlenir
 - Port tarama girişimlerini tespit eder
 - Tespitler konsola renkli olarak yazdırılır ve dosyaya kaydedilir
 - Kural eşikleri ve zaman pencereleri kullanıcı tarafından yapılandırılabilir
@@ -38,9 +41,8 @@ oop_project/
 ├── sample_logs/
 │   ├── ssh_logs.txt            # Örnek SSH log dosyası
 │   └── web_logs.txt            # Örnek web log dosyası
-├── IDS_Paper_Final.docx        # İngilizce makale
-├── IDS_Makale_TR_Final (1).docx # Türkçe makale
-└── conference-template-IEEE.docx # IEEE şablon
+├── IDS_researchpaper_EN.docx   # İngilizce makale
+└── IDS_researchpaper_TR.docx   # Türkçe makale
 ```
 
 ---
@@ -63,8 +65,8 @@ Python 3.10 veya üzeri gereklidir. Ekstra kütüphane gerekmez.
 
 ```bash
 # Repoyu klonla
-git clone https://github.com/<kullanıcı-adın>/oop_project.git
-cd oop_project
+git clone https://github.com/amraxov929/simple-ids.git
+cd simple-ids
 
 # Uygulamayı başlat
 python main.py

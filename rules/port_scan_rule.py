@@ -69,7 +69,7 @@ class PortScanRule(BaseRule):
         if count >= self.__threshold:
             ports_str = ", ".join(str(p) for p in sorted(unique_ports)[:10])
             msg = (f"{ip} IP'sinden Port Scan saldırısı tespit edildi! "
-                   f"(Son {self.__window.seconds}sn'de {count} farklı port: "
+                   f"(Son {int(self.__window.total_seconds())}sn'de {count} farklı port: "
                    f"{ports_str}{'...' if count > 10 else ''})")
             self._trigger_alerts(ip, msg)
             self.__port_hits[ip].clear()

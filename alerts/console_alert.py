@@ -5,6 +5,7 @@ ConsoleAlert - IAlertMechanism Implementasyonu
 Uyarıları renkli olarak terminale yazdırır.
 """
 
+import sys
 from datetime import datetime
 from alerts.i_alert_mechanism import IAlertMechanism
 
@@ -26,14 +27,15 @@ class ConsoleAlert(IAlertMechanism):
     IAlertMechanism arayüzünü uygular.
     """
 
-    def send_alert(self, rule_name: str, ip_address: str, message: str) -> None:
-        import sys
-        # Windows cp1254 uyumlu çıktı için stdout encoding'i ayarla
+    def __init__(self):
+        # Windows cp1254 uyumlu çıktı için stdout encoding'i bir kez ayarla
         if hasattr(sys.stdout, 'reconfigure'):
             try:
                 sys.stdout.reconfigure(encoding='utf-8')
             except Exception:
                 pass
+
+    def send_alert(self, rule_name: str, ip_address: str, message: str) -> None:
         timestamp = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
         border = Colors.RED + "=" * 65 + Colors.RESET
         print(border)
